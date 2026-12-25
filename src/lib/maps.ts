@@ -1,28 +1,11 @@
 import type { NavTarget } from '@/types/trip';
 
 /**
- * Universal Apple Maps directions URL (maps.apple.com/?daddr=...).
- * Works reliably in iOS Safari, iOS standalone PWA, and macOS.
- */
-export function buildAppleDirectionsUrl(nav: NavTarget): string {
-  const q = encodeURIComponent(nav.nameLocal || nav.queryEn);
-  return `https://maps.apple.com/?daddr=${nav.lat},${nav.lng}&q=${q}`;
-}
-
-/**
  * Universal Google Maps turn-by-turn directions URL.
  */
 export function buildGoogleDirectionsUrl(nav: NavTarget): string {
   const dest = encodeURIComponent(`${nav.lat},${nav.lng}`);
-  return `https://www.google.com/maps/dir/?api=1&destination=${dest}`;
-}
-
-/**
- * Native Apple Maps URL scheme for iOS standalone PWA (never use target="_blank").
- */
-export function buildAppleMapsUrl(nav: NavTarget): string {
-  const q = encodeURIComponent(nav.nameLocal || nav.queryEn);
-  return `maps://?q=${q}&ll=${nav.lat},${nav.lng}`;
+  return `https://www.google.com/maps/dir/?api=1&destination=${dest}&travelmode=driving`;
 }
 
 /**
@@ -31,6 +14,23 @@ export function buildAppleMapsUrl(nav: NavTarget): string {
 export function buildGoogleMapsUrl(nav: NavTarget): string {
   const query = encodeURIComponent(`${nav.queryEn} ${nav.lat},${nav.lng}`);
   return `https://www.google.com/maps/search/?api=1&query=${query}`;
+}
+
+/**
+ * Google Maps driving route through an ordered list of stops.
+ * 1 stop → plain directions; 2 stops → origin/destination; 3+ → origin, waypoints, destination.
+ */
+export function buildGoogleRouteUrl(stops: NavTarget[], mode: 'driving' | 'walking' | 'transit' = 'driving'): string {
+  if (stops.length === 0) return '';
+  if (stops.length === 1) return buildGoogleDirectionsUrl(stops[0]!);
+  const pt = (n: NavTarget) => `${n.lat},${n.lng}`;
+  const first = stops[0]!;
+  const last = stops[stops.length - 1]!;
+  const waypoints = stops.slice(1, -1).map(pt).join('|');
+  const wp = waypoints ? `&waypoints=${encodeURIComponent(waypoints)}` : '';
+  return `https://www.google.com/maps/dir/?api=1&origin=${encodeURIComponent(pt(first))}&destination=${encodeURIComponent(
+    pt(last),
+  )}${wp}&travelmode=${mode}`;
 }
 
 /**

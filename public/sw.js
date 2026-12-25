@@ -1,7 +1,7 @@
 /* Operation: Powder & Steam — Versioned Precache Service Worker (Phase 3C)
  * Base-path aware: works at site root or under a sub-path (e.g. GitHub Pages).
  */
-const CACHE_NAME = 'powder-steam-v4';
+const CACHE_NAME = 'powder-steam-v5';
 
 const SCOPE = self.registration.scope;
 const BASE_PATH = new URL(SCOPE).pathname.replace(/\/$/, '');

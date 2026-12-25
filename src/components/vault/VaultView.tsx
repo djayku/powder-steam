@@ -2,10 +2,12 @@
 
 import { useMemo, useState } from 'react';
 import { BOOKINGS } from '@/data/bookings';
+import { TRIP } from '@/data/trip';
 import type { Booking, NavTarget } from '@/types/trip';
 import { Icon, type IconName } from '@/components/ui/Icon';
 import { BlockerChecklist } from './BlockerChecklist';
 import { ShowToDeskSheet } from './ShowToDeskSheet';
+import { Phrasebook } from './Phrasebook';
 import { CurrencyConverter } from './CurrencyConverter';
 import { PartnerSyncSheet } from '@/components/shell/PartnerSyncSheet';
 import { downloadTripIcs } from '@/lib/ics';
@@ -16,13 +18,6 @@ const KIND_META: Record<Booking['kind'], { icon: IconName; bg: string; fg: strin
   lodging: { icon: 'bed', bg: 'rgba(132,48,206,0.12)', fg: '#8430ce' },
   car: { icon: 'car', bg: 'rgba(24,128,56,0.12)', fg: '#188038' },
 };
-
-const EMERGENCY = [
-  { label: 'Japan police', value: '110' },
-  { label: 'Japan fire / ambulance', value: '119' },
-  { label: 'Taiwan police', value: '110' },
-  { label: 'Taiwan ambulance', value: '119' },
-];
 
 function BookingTile({ booking }: { booking: Booking }) {
   const [open, setOpen] = useState(false);
@@ -230,22 +225,27 @@ export function VaultView() {
         <h2 className="mb-1.5 px-1 text-[13px] font-semibold uppercase tracking-wider text-[var(--ink-muted)]">
           Emergency numbers
         </h2>
-        <div className="grid grid-cols-2 gap-2">
-          {EMERGENCY.map((item) => (
+        <div className="divide-y divide-[var(--border-subtle)] overflow-hidden rounded-3xl border border-[var(--border-subtle)] bg-[var(--bg-surface)]">
+          {TRIP.emergencyContacts.map((contact) => (
             <a
-              key={item.label}
-              href={`tel:${item.value}`}
-              className="flex items-center gap-2.5 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-2.5"
+              key={`${contact.region}-${contact.label}`}
+              href={`tel:${contact.phone.replace(/[^+\d]/g, '')}`}
+              className="flex items-center gap-3 px-4 py-3 active:bg-[var(--alpine-navy-soft)]"
             >
               <Icon name="phone" size={16} className="shrink-0 text-[var(--cutoff-vermilion)]" />
-              <span className="min-w-0">
-                <span className="block text-[13px] font-semibold tabular-nums">{item.value}</span>
-                <span className="block truncate text-[11px] text-[var(--ink-muted)]">{item.label}</span>
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-[13px] font-medium">{contact.label}</span>
+                <span className="block truncate text-[11px] text-[var(--ink-muted)]">
+                  {contact.note ?? contact.region}
+                </span>
               </span>
+              <span className="shrink-0 text-[13px] font-semibold tabular-nums">{contact.phone}</span>
             </a>
           ))}
         </div>
       </section>
+
+      <Phrasebook />
 
       <ShowToDeskSheet open={deskOpen} onClose={() => setDeskOpen(false)} />
       <PartnerSyncSheet open={syncOpen} onClose={() => setSyncOpen(false)} />

@@ -92,6 +92,30 @@ body {
   -moz-osx-font-smoothing: grayscale;
   -webkit-tap-highlight-color: transparent;
   overscroll-behavior-y: none;
+  color-scheme: light dark;
+}
+
+/* Keyboard focus only (no rings on touch) */
+:focus-visible {
+  outline: 2px solid var(--glacier-blue);
+  outline-offset: 2px;
+  border-radius: 8px;
+}
+
+/* Subtle page-enter motion */
+@keyframes viewEnter {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.view-enter {
+  animation: viewEnter 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -15,8 +15,8 @@ export default function manifest(): MetadataRoute.Manifest {
     scope,
     display: 'standalone',
     orientation: 'portrait',
-    background_color: '#F8FAFC',
-    theme_color: '#0B192C',
+    background_color: '#FFFFFF',
+    theme_color: '#FFFFFF',
     icons: [
       {
         src: `${BASE}/icons/apple-touch-icon.png`,
@@ -36,6 +36,12 @@ export default function manifest(): MetadataRoute.Manifest {
         type: 'image/png',
         purpose: 'maskable',
       },
+    ],
+    shortcuts: [
+      { name: 'Today', short_name: 'Today', url: `${BASE}/` },
+      { name: 'Schedule', short_name: 'Schedule', url: `${BASE}/schedule/` },
+      { name: 'Map', short_name: 'Map', url: `${BASE}/map/` },
+      { name: 'Vault', short_name: 'Vault', url: `${BASE}/vault/` },
     ],
   };
 }
