@@ -8,6 +8,8 @@ interface ProgressRingProps {
   size?: number;
   strokeWidth?: number;
   label?: string;
+  valueText?: string;
+  sublabel?: string;
   accentColor?: string;
   onDark?: boolean;
 }
@@ -18,6 +20,8 @@ export function ProgressRing({
   size = 68,
   strokeWidth = 6,
   label,
+  valueText,
+  sublabel,
   accentColor = 'var(--glacier-blue)',
   onDark = false,
 }: ProgressRingProps) {
@@ -52,7 +56,7 @@ export function ProgressRing({
           cy={size / 2}
           r={radius}
           fill="none"
-          stroke={ratio === 1 ? '#10b981' : accentColor}
+          stroke={!valueText && ratio === 1 ? '#10b981' : accentColor}
           strokeWidth={strokeWidth}
           strokeLinecap="round"
           strokeDasharray={circumference}
@@ -67,14 +71,14 @@ export function ProgressRing({
             onDark ? 'text-white' : 'text-[var(--ink-primary)]'
           }`}
         >
-          {percent}%
+          {valueText ?? `${percent}%`}
         </span>
         <span
           className={`tabular-nums mt-0.5 text-[10px] font-medium leading-none ${
             onDark ? 'text-white/75' : 'text-[var(--ink-muted)]'
           }`}
         >
-          {completed}/{total}
+          {sublabel ?? `${completed}/${total}`}
         </span>
       </div>
     </div>

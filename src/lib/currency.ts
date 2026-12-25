@@ -1,4 +1,4 @@
-/** Offline reference FX converter (HKD base). Rates are editable on-device. */
+/** Offline-first FX converter (HKD base) with keyless live refresh via open.er-api.com. */
 
 export type CurrencyCode = 'HKD' | 'JPY' | 'TWD';
 
@@ -7,11 +7,15 @@ export interface FxRates {
   jpyPerHkd: number;
   /** TWD per 1 HKD */
   twdPerHkd: number;
+  /** Epoch ms of last live fetch or manual edit */
+  updatedAt?: number;
+  source?: 'live' | 'manual' | 'default';
 }
 
 export const DEFAULT_RATES: FxRates = {
-  jpyPerHkd: 19.6,
+  jpyPerHkd: 20.66,
   twdPerHkd: 4.15,
+  source: 'default',
 };
 
 export const CURRENCY_LABEL: Record<CurrencyCode, string> = {
@@ -46,6 +50,26 @@ export function formatMoney(amount: number, currency: CurrencyCode): string {
   return `${CURRENCY_LABEL[currency]}${rounded.toLocaleString('en-US', {
     maximumFractionDigits: currency === 'JPY' ? 0 : 2,
   })}`;
+}
+
+/** Fetches fresh HKD→JPY & HKD→TWD rates from open.er-api.com (free, keyless, CORS-open). */
+export async function fetchLiveRates(): Promise<FxRates | null> {
+  try {
+    const res = await fetch('https://open.er-api.com/v6/latest/HKD');
+    if (!res.ok) return null;
+    const json = (await res.json()) as { result?: string; rates?: Record<string, number> };
+    const jpy = json.rates?.JPY;
+    const twd = json.rates?.TWD;
+    if (typeof jpy !== 'number' || typeof twd !== 'number' || jpy <= 0 || twd <= 0) return null;
+    return {
+      jpyPerHkd: Math.round(jpy * 100) / 100,
+      twdPerHkd: Math.round(twd * 100) / 100,
+      updatedAt: Date.now(),
+      source: 'live',
+    };
+  } catch {
+    return null;
+  }
 }
 
 export { PER_HKD };

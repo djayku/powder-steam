@@ -4,8 +4,8 @@ export const SYNC_KEYS = [
   'completed-blockers',
   'checked-packing',
   'planb-swaps',
-  'quests',
-  'ratings',
+  'expenses',
+  'fx-rates',
 ] as const;
 
 export interface SyncPayload {
@@ -74,9 +74,18 @@ function isPlainObject(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
-/** Unions arrays, deep-merges objects, lets imported scalars win. */
+/** Unions arrays (deduping objects by `id` when present), deep-merges objects, lets imported scalars win. */
 function mergeValue(local: unknown, incoming: unknown): unknown {
   if (Array.isArray(local) && Array.isArray(incoming)) {
+    const hasIds = [...local, ...incoming].every(
+      (item) => isPlainObject(item) && typeof item.id === 'string',
+    );
+    if (hasIds) {
+      const map = new Map<string, unknown>();
+      for (const item of local as { id: string }[]) map.set(item.id, item);
+      for (const item of incoming as { id: string }[]) map.set(item.id, item);
+      return [...map.values()];
+    }
     return Array.from(new Set([...local, ...incoming]));
   }
   if (isPlainObject(local) && isPlainObject(incoming)) {

@@ -113,8 +113,8 @@ export function buildTripIcs(): string {
     uid: 'fav-lux-cancel@powder-steam',
     startMs: zonedDateTimeToEpochMs('2027-03-01', '09:00', 'Asia/Hong_Kong'),
     endMs: zonedDateTimeToEpochMs('2027-03-01', '09:15', 'Asia/Hong_Kong'),
-    summary: '❌ Last day to cancel FAV LUX Furano booking',
-    description: 'Free-cancellation deadline for FAV LUX. Cancel if Shimmer Furano is confirmed.',
+    summary: '❌ Last day to cancel FAV LUX Sapporo Susukino booking',
+    description: 'Free-cancellation deadline for FAV LUX Sapporo Susukino (Agoda 1811595694). Replaced by karaksa hotel Sapporo.',
     alarmMinutesBefore: 60,
   });
 
@@ -131,7 +131,8 @@ export function buildTripIcs(): string {
   ].join('\r\n');
 
   const body = events.map(eventBlock).join('\r\n');
-  return fold(`${header}\r\n${body}\r\nEND:VCALENDAR\r\n`);
+  const raw = `${header}\r\n${body}\r\nEND:VCALENDAR`;
+  return raw.split('\r\n').map(fold).join('\r\n') + '\r\n';
 }
 
 /** Triggers a browser download of the trip .ics file. */

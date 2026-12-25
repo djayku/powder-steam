@@ -25,7 +25,12 @@ export function BottomTabBar() {
         style={{ height: 'var(--tabbar-height)' }}
       >
         {TABS.map((tab) => {
-          const active = tab.href === '/' ? pathname === '/' : pathname.startsWith(tab.href);
+          const active =
+            tab.href === '/'
+              ? pathname === '/'
+              : tab.href === '/map'
+                ? pathname.startsWith('/map') || pathname.startsWith('/drive')
+                : pathname.startsWith(tab.href);
           return (
             <Link
               key={tab.href}

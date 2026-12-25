@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect } from 'react';
+import { requestPersistentStorage } from '@/lib/offline';
 
 export type SwStatus = 'checking' | 'caching' | 'ready' | 'offline' | 'unsupported';
 
@@ -90,6 +91,7 @@ export function ServiceWorkerRegistrar() {
     };
 
     void register();
+    void requestPersistentStorage();
 
     return () => {
       cancelled = true;

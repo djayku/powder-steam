@@ -1,12 +1,14 @@
 'use client';
 
-import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { SCHEDULE } from '@/data/schedule';
 import { TRIP } from '@/data/trip';
+import { useTripClock } from '@/hooks/useTripClock';
 import { useLocalStorage } from '@/hooks/useLocalStorage';
 import { asset, LEG_PHOTO, categoryMeta } from '@/lib/photos';
 import { Icon } from '@/components/ui/Icon';
+import { CopyButton } from '@/components/ui/CopyButton';
+import { DayContext } from '@/components/context/DayContext';
 import { ScheduleRow } from '@/components/schedule/ScheduleRow';
 import { TimeSimulator } from '@/components/shell/TimeSimulator';
 import { buildGoogleDirectionsUrl } from '@/lib/maps';
@@ -42,41 +44,47 @@ function shortDate(iso: string): string {
   );
 }
 
+function resolveTripDate(ms: number): string {
+  const jpDate = wall(ms, JST_OFFSET).toISOString().slice(0, 10);
+  if (SCHEDULE.some((d) => d.date === jpDate && d.timezone === 'Asia/Tokyo')) return jpDate;
+  return wall(ms, HKT_OFFSET).toISOString().slice(0, 10);
+}
+
 const TRIP_DAYS = Math.round(
   (new Date(`${TRIP.endDate}T00:00:00Z`).getTime() - new Date(`${TRIP.startDate}T00:00:00Z`).getTime()) / 86400000,
 );
 
 export function TodayView() {
-  const [now, setNow] = useState<number | null>(null);
-  const [simMs, setSimMs] = useLocalStorage<number | null>('sim-time', null);
+  const { nowMs, simMs, setSimMs } = useTripClock(30000);
+  const [planBSwaps, setPlanBSwaps] = useLocalStorage<Record<string, boolean>>('planb-swaps', {});
 
-  useEffect(() => {
-    setNow(Date.now());
-    const id = setInterval(() => setNow(Date.now()), 30000);
-    return () => clearInterval(id);
-  }, []);
-
-  const refMs = simMs ?? now ?? new Date('2027-03-20T09:00:00+08:00').getTime();
+  const refMs = nowMs ?? new Date('2027-03-20T09:00:00+08:00').getTime();
   const jp = wall(refMs, JST_OFFSET);
   const hk = wall(refMs, HKT_OFFSET);
-  const jpDate = jp.toISOString().slice(0, 10);
+  const tripDate = resolveTripDate(refMs);
 
   const firstDay = SCHEDULE[0]!;
   const tripStartMs = new Date(`${TRIP.startDate}T00:00:00+08:00`).getTime();
   const daysToGo = Math.max(0, Math.ceil((tripStartMs - refMs) / 86400000));
 
-  const exactDay = SCHEDULE.find((d) => d.date === jpDate);
-  const nextDay = SCHEDULE.find((d) => d.date > jpDate);
-  const isPost = jpDate > SCHEDULE[SCHEDULE.length - 1]!.date;
-  const isPre = jpDate < firstDay.date;
+  const exactDay = SCHEDULE.find((d) => d.date === tripDate);
+  const nextDay = SCHEDULE.find((d) => d.date > tripDate);
+  const isPost = tripDate > SCHEDULE[SCHEDULE.length - 1]!.date;
+  const isPre = tripDate < firstDay.date;
 
   const clock = `HKT ${hk.toISOString().slice(11, 16)} · JST ${jp.toISOString().slice(11, 16)}`;
 
+  const togglePlanB = (id: string) => {
+    setPlanBSwaps((prev) => ({ ...prev, [id]: !prev[id] }));
+  };
+
   /* ---------- Pre-trip ---------- */
   if (isPre) {
+    const previewFuranoDay = SCHEDULE[2]!; // Day 3 — Furano Ski Day 1
     return (
       <div className="view-enter space-y-4">
         <div className="relative overflow-hidden rounded-[28px]" style={{ height: 210 }}>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src={asset('/photos/furano.jpg')}
             alt="Furano snow resort"
@@ -90,46 +98,79 @@ export function TodayView() {
             <p className="text-[12px] font-medium uppercase tracking-widest opacity-85">
               {shortDate(TRIP.startDate)} – {shortDate(TRIP.endDate)} · {TRIP_DAYS} days
             </p>
-            <h1 className="mt-1 text-[30px] font-semibold leading-none tracking-[-0.02em]">
-              {daysToGo} days to go
+            <h1 className="mt-1 text-[30px] font-semibold leading-none tracking-[-0.02em] tabular-nums">
+              {daysToGo} {daysToGo === 1 ? 'day' : 'days'} to go
             </h1>
             <p className="mt-1.5 text-[13px] opacity-90">{TRIP.subtitle}</p>
           </div>
         </div>
+
+        {/* Quick Atlas / Drive Mode launch */}
+        <div className="grid grid-cols-2 gap-2">
+          <Link
+            href="/map"
+            className="flex min-h-[48px] items-center justify-center gap-2 rounded-2xl px-4 text-[13px] font-semibold text-white active:opacity-90"
+            style={{ background: 'var(--glacier-blue)' }}
+          >
+            <Icon name="route" size={17} /> Preview Map
+          </Link>
+          <Link
+            href="/drive"
+            className="flex min-h-[48px] items-center justify-center gap-2 rounded-2xl border border-[var(--border-strong)] bg-[var(--bg-surface)] px-4 text-[13px] font-semibold text-[var(--ink-primary)] active:scale-[0.98]"
+          >
+            <Icon name="car" size={17} /> Drive Mode
+          </Link>
+        </div>
+
+        {/* Furano conditions preview */}
+        <section>
+          <h2 className="mb-1.5 px-1 text-[13px] font-semibold uppercase tracking-wider text-[var(--ink-muted)]">
+            Furano outlook · Mar 29
+          </h2>
+          <DayContext day={previewFuranoDay} />
+        </section>
 
         <div>
           <h2 className="mb-2 px-1 text-[13px] font-semibold uppercase tracking-wider text-[var(--ink-muted)]">
             The route
           </h2>
           <div className="space-y-2">
-            {TRIP.legs.map((leg) => (
-              <Link
-                key={leg.id}
-                href="/schedule"
-                className="flex items-center gap-3 rounded-3xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-2.5 active:scale-[0.99]"
-              >
-                <img
-                  src={asset(LEG_PHOTO[leg.id] ?? '/photos/furano.jpg')}
-                  alt=""
-                  className="h-16 w-16 rounded-2xl object-cover"
-                />
-                <div className="min-w-0 flex-1">
-                  <p className="text-[15px] font-medium leading-tight">
-                    {leg.name}{' '}
-                    <span className="text-[12px] font-normal text-[var(--ink-muted)]">{leg.localName}</span>
-                  </p>
-                  <p className="mt-0.5 text-[12px] font-medium text-[var(--glacier-blue)]">
-                    {shortDate(leg.startDate)} – {shortDate(leg.endDate)} · {leg.nights}n
-                  </p>
-                  <p className="truncate text-[12px] text-[var(--ink-muted)]">{leg.summary}</p>
-                </div>
-              </Link>
-            ))}
+            {TRIP.legs.map((leg) => {
+              const firstLegDayIdx = Math.max(
+                0,
+                SCHEDULE.findIndex((d) => d.legId === leg.id),
+              );
+              return (
+                <Link
+                  key={leg.id}
+                  href={`/schedule?day=${firstLegDayIdx}`}
+                  className="flex items-center gap-3 rounded-3xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-2.5 active:scale-[0.99]"
+                >
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={asset(LEG_PHOTO[leg.id] ?? '/photos/furano.jpg')}
+                    alt=""
+                    className="h-16 w-16 rounded-2xl object-cover"
+                  />
+                  <div className="min-w-0 flex-1">
+                    <p className="text-[15px] font-medium leading-tight">
+                      {leg.name}{' '}
+                      <span className="text-[12px] font-normal text-[var(--ink-muted)]">{leg.localName}</span>
+                    </p>
+                    <p className="mt-0.5 text-[12px] font-medium text-[var(--glacier-blue)]">
+                      {shortDate(leg.startDate)} – {shortDate(leg.endDate)} · {leg.nights}n
+                    </p>
+                    <p className="truncate text-[12px] text-[var(--ink-muted)]">{leg.summary}</p>
+                  </div>
+                  <Icon name="chevronRight" size={16} className="shrink-0 text-[var(--ink-muted)]" />
+                </Link>
+              );
+            })}
           </div>
         </div>
 
         <div className="flex items-center justify-between px-1 pt-1">
-          <p className="text-[11px] text-[var(--ink-muted)]">{clock}</p>
+          <p className="text-[11px] tabular-nums text-[var(--ink-muted)]">{clock}</p>
           <TimeSimulator simMs={simMs} onChange={setSimMs} />
         </div>
       </div>
@@ -157,7 +198,10 @@ export function TodayView() {
             ))}
           </div>
         </div>
-        <time className="block text-center text-[11px] text-[var(--ink-muted)]">{clock}</time>
+        <div className="flex items-center justify-between px-1 pt-1">
+          <time className="text-[11px] tabular-nums text-[var(--ink-muted)]">{clock}</time>
+          <TimeSimulator simMs={simMs} onChange={setSimMs} />
+        </div>
       </div>
     );
   }
@@ -175,6 +219,7 @@ export function TodayView() {
 
   /* ---------- Live trip day ---------- */
   const day = exactDay;
+  const dayIdx = SCHEDULE.findIndex((d) => d.date === day.date);
   const leg = TRIP.legs.find((l) => l.id === day.legId) ?? TRIP.legs[0]!;
   const offset = leg.timezone === 'Asia/Tokyo' ? JST_OFFSET : HKT_OFFSET;
   const local = wall(refMs, offset);
@@ -186,6 +231,7 @@ export function TodayView() {
   const hardCutoff = items
     .filter((i) => i.cutoff?.severity === 'hard' && toMin(i.cutoff.time) >= mins)
     .sort((a, b) => toMin(a.cutoff!.time) - toMin(b.cutoff!.time))[0]?.cutoff;
+  const cutoffMinsLeft = hardCutoff ? toMin(hardCutoff.time) - mins : null;
 
   const dateLine = new Intl.DateTimeFormat('en-GB', {
     weekday: 'long',
@@ -194,11 +240,13 @@ export function TodayView() {
     timeZone: 'UTC',
   }).format(local);
 
+  const nextSwapped = Boolean(nextItem?.planB && planBSwaps[nextItem.id]);
+  const nextNav = nextItem ? (nextSwapped ? (nextItem.planB?.nav ?? nextItem.nav) : nextItem.nav) : undefined;
   const nextMeta = nextItem ? categoryMeta(nextItem.category) : null;
   const nextDiffMs = nextItem ? (toMin(nextItem.startTime) - mins) * 60000 : 0;
   const soon = nextItem ? nextDiffMs <= 45 * 60000 : false;
 
-  const driveMins = nextItem?.nav?.driveMinsFromPrev;
+  const driveMins = nextNav?.driveMinsFromPrev;
   let leaveNote: { text: string; urgent: boolean } | null = null;
   if (nextItem && driveMins && driveMins > 0) {
     const leaveAt = toMin(nextItem.startTime) - driveMins;
@@ -209,10 +257,14 @@ export function TodayView() {
     }
   }
 
+  const nextPhone =
+    nextNav?.phone && nextNav.phone !== 'TBD' && nextNav.phone !== 'N/A' ? nextNav.phone : null;
+
   return (
     <div className="view-enter space-y-4">
       {/* Photo hero */}
       <div className="relative overflow-hidden rounded-[28px] bg-neutral-900" style={{ height: 190 }}>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src={asset(LEG_PHOTO[leg.id] ?? '/photos/furano.jpg')}
           alt={leg.name}
@@ -236,36 +288,43 @@ export function TodayView() {
         </div>
       </div>
 
+      {/* Live weather, daylight, JMA & after-dark driving context */}
+      <DayContext day={day} />
+
       {/* Up next */}
       {nextItem && nextMeta ? (
         <div className="rounded-3xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4">
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <span
               className="rounded-full px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wide"
               style={{ background: 'var(--glacier-blue-soft)', color: 'var(--glacier-blue)' }}
             >
               {soon ? 'Starting soon' : 'Up next'}
             </span>
-            <span className="text-[12px] text-[var(--ink-muted)]">{untilLabel(nextDiffMs)}</span>
+            <span className="text-[12px] tabular-nums text-[var(--ink-muted)]">{untilLabel(nextDiffMs)}</span>
             {hardCutoff && (
               <span
-                className="ml-auto inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold"
+                className="ml-auto inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-semibold tabular-nums"
                 style={{ background: 'var(--cutoff-vermilion-soft)', color: 'var(--cutoff-vermilion)' }}
               >
-                <Icon name="alert" size={12} /> Back by {hardCutoff.time}
+                <Icon name="alert" size={12} />
+                Cutoff {hardCutoff.time}
+                {cutoffMinsLeft !== null && cutoffMinsLeft <= 180 ? ` · ${cutoffMinsLeft}m` : ''}
               </span>
             )}
           </div>
 
           <div className="mt-3 flex items-start gap-3">
             <div className="min-w-0 flex-1">
-              <p className="text-[30px] font-semibold leading-none tracking-[-0.02em]">
+              <p className="text-[30px] font-semibold leading-none tracking-[-0.02em] tabular-nums">
                 {nextItem.startTime}
               </p>
-              <h2 className="mt-2 text-[17px] font-medium leading-snug">{nextItem.title}</h2>
-              {nextItem.subtitle && (
+              <h2 className="mt-2 text-[17px] font-medium leading-snug">
+                {nextSwapped ? nextItem.planB!.title : nextItem.title}
+              </h2>
+              {(nextSwapped ? nextItem.planB!.note : nextItem.subtitle) && (
                 <p className="mt-0.5 line-clamp-2 text-[13px] text-[var(--ink-muted)]">
-                  {nextItem.subtitle}
+                  {nextSwapped ? nextItem.planB!.note : nextItem.subtitle}
                 </p>
               )}
             </div>
@@ -283,7 +342,7 @@ export function TodayView() {
               style={
                 leaveNote.urgent
                   ? { background: 'var(--onsen-amber-soft)', color: 'var(--onsen-amber)' }
-                  : { background: 'var(--bg-canvas)', color: 'var(--ink-secondary)' }
+                  : { background: 'var(--alpine-navy-soft)', color: 'var(--ink-secondary)' }
               }
             >
               <Icon name="car" size={15} />
@@ -291,16 +350,33 @@ export function TodayView() {
             </div>
           )}
 
-          {nextItem.nav && (
-            <a
-              href={buildGoogleDirectionsUrl(nextItem.nav)}
-              target="_blank"
-              rel="noreferrer"
-              className="mt-3.5 flex h-11 items-center justify-center gap-2 rounded-full text-[14px] font-semibold text-white active:opacity-90"
-              style={{ background: 'var(--glacier-blue)' }}
-            >
-              <Icon name="directions" size={18} /> Directions
-            </a>
+          {nextPhone && (
+            <div className="mt-2.5 flex items-center gap-2">
+              <span className="text-[11px] font-semibold uppercase tracking-wider text-[var(--ink-muted)]">
+                Car GPS
+              </span>
+              <CopyButton value={nextPhone} label={nextPhone} variant="mono" size="sm" />
+            </div>
+          )}
+
+          {nextNav && (
+            <div className="mt-3.5 flex gap-2">
+              <a
+                href={buildGoogleDirectionsUrl(nextNav)}
+                target="_blank"
+                rel="noreferrer"
+                className="flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-full text-[14px] font-semibold text-white active:opacity-90"
+                style={{ background: 'var(--glacier-blue)' }}
+              >
+                <Icon name="directions" size={17} /> Directions
+              </a>
+              <Link
+                href={`/drive?stop=${nextItem.id}`}
+                className="flex min-h-[44px] items-center justify-center gap-1.5 rounded-full border border-[var(--border-strong)] px-4 text-[13px] font-semibold text-[var(--ink-primary)] active:scale-95"
+              >
+                <Icon name="car" size={16} /> Drive
+              </Link>
+            </div>
           )}
         </div>
       ) : (
@@ -326,9 +402,14 @@ export function TodayView() {
           <h2 className="text-[13px] font-semibold uppercase tracking-wider text-[var(--ink-muted)]">
             Today · {doneCount}/{items.length} done
           </h2>
-          <Link href="/schedule" className="text-[13px] font-medium text-[var(--glacier-blue)]">
-            Full day
-          </Link>
+          <div className="flex items-center gap-3">
+            <Link href={`/map?day=${Math.max(0, dayIdx)}`} className="text-[13px] font-medium text-[var(--glacier-blue)]">
+              Map
+            </Link>
+            <Link href={`/schedule?day=${Math.max(0, dayIdx)}`} className="text-[13px] font-medium text-[var(--glacier-blue)]">
+              Full day
+            </Link>
+          </div>
         </div>
         <div className="mb-1.5 h-1 overflow-hidden rounded-full bg-[var(--border-subtle)]">
           <div
@@ -341,13 +422,19 @@ export function TodayView() {
         </div>
         <div className="divide-y divide-[var(--border-subtle)] overflow-hidden rounded-3xl border border-[var(--border-subtle)] bg-[var(--bg-surface)]">
           {items.map((item) => (
-            <ScheduleRow key={item.id} item={item} dim={toMin(item.startTime) <= mins} />
+            <ScheduleRow
+              key={item.id}
+              item={item}
+              dim={toMin(item.startTime) <= mins}
+              swapped={Boolean(planBSwaps[item.id])}
+              onTogglePlanB={item.planB ? () => togglePlanB(item.id) : undefined}
+            />
           ))}
         </div>
       </section>
 
       <div className="flex items-center justify-between px-1 pt-1">
-        <p className="text-[11px] text-[var(--ink-muted)]">{clock}</p>
+        <p className="text-[11px] tabular-nums text-[var(--ink-muted)]">{clock}</p>
         <TimeSimulator simMs={simMs} onChange={setSimMs} />
       </div>
     </div>

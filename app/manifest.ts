@@ -39,8 +39,8 @@ export default function manifest(): MetadataRoute.Manifest {
     ],
     shortcuts: [
       { name: 'Today', short_name: 'Today', url: `${BASE}/` },
-      { name: 'Schedule', short_name: 'Schedule', url: `${BASE}/schedule/` },
       { name: 'Map', short_name: 'Map', url: `${BASE}/map/` },
+      { name: 'Drive Mode', short_name: 'Drive', url: `${BASE}/drive/` },
       { name: 'Vault', short_name: 'Vault', url: `${BASE}/vault/` },
     ],
   };

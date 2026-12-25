@@ -9,6 +9,8 @@ import { BlockerChecklist } from './BlockerChecklist';
 import { ShowToDeskSheet } from './ShowToDeskSheet';
 import { Phrasebook } from './Phrasebook';
 import { CurrencyConverter } from './CurrencyConverter';
+import { ExpenseLedger } from './ExpenseLedger';
+import { OfflineCard } from './OfflineCard';
 import { PartnerSyncSheet } from '@/components/shell/PartnerSyncSheet';
 import { downloadTripIcs } from '@/lib/ics';
 import { buildGoogleDirectionsUrl, copyTextToClipboard } from '@/lib/maps';
@@ -39,7 +41,7 @@ function BookingTile({ booking }: { booking: Booking }) {
         type="button"
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
-        className="flex w-full items-start gap-3 p-3.5 text-left"
+        className="flex min-h-[56px] w-full items-start gap-3 p-3.5 text-left"
       >
         <span
           className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full"
@@ -54,9 +56,9 @@ function BookingTile({ booking }: { booking: Booking }) {
           </span>
         </span>
         <Icon
-          name={open ? 'chevronLeft' : 'chevronRight'}
+          name="chevronRight"
           size={16}
-          className="mt-2 shrink-0 text-[var(--ink-muted)]"
+          className={`mt-2 shrink-0 text-[var(--ink-muted)] transition-transform duration-200 ${open ? 'rotate-90' : ''}`}
         />
       </button>
 
@@ -72,7 +74,7 @@ function BookingTile({ booking }: { booking: Booking }) {
             <button
               type="button"
               onClick={copyRef}
-              className="inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-[12px] font-medium"
+              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full border px-3.5 text-[12px] font-medium active:scale-95"
               style={{ borderColor: 'var(--border-strong)' }}
             >
               <Icon name={copied ? 'check' : 'copy'} size={14} /> {copied ? 'Copied' : 'Copy'}
@@ -110,7 +112,7 @@ function BookingTile({ booking }: { booking: Booking }) {
               href={buildGoogleDirectionsUrl(nav)}
               target="_blank"
               rel="noreferrer"
-              className="inline-flex h-9 items-center gap-1.5 rounded-full px-3.5 text-[13px] font-semibold text-white"
+              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full px-4 text-[13px] font-semibold text-white active:opacity-90"
               style={{ background: 'var(--glacier-blue)' }}
             >
               <Icon name="directions" size={15} /> Directions
@@ -125,7 +127,7 @@ function BookingTile({ booking }: { booking: Booking }) {
 export function VaultView() {
   const [deskOpen, setDeskOpen] = useState(false);
   const [syncOpen, setSyncOpen] = useState(false);
-  const [fxOpen, setFxOpen] = useState(false);
+  const [activeTool, setActiveTool] = useState<'none' | 'fx' | 'ledger'>('none');
 
   const grouped = useMemo(
     () => ({
@@ -136,11 +138,15 @@ export function VaultView() {
     [],
   );
 
+  const toggleTool = (tool: 'fx' | 'ledger') => {
+    setActiveTool((cur) => (cur === tool ? 'none' : tool));
+  };
+
   return (
-    <div className="space-y-5">
+    <div className="view-enter space-y-5">
       <div className="px-1">
         <h1 className="text-[26px] font-semibold leading-tight tracking-[-0.02em]">Vault</h1>
-        <p className="text-[13px] text-[var(--ink-muted)]">Bookings, checklists &amp; tools — all offline.</p>
+        <p className="text-[13px] text-[var(--ink-muted)]">Bookings, expenses, phrasebook &amp; offline tools.</p>
       </div>
 
       {/* Primary actions */}
@@ -148,41 +154,62 @@ export function VaultView() {
         <button
           type="button"
           onClick={() => setDeskOpen(true)}
-          className="flex h-12 w-full items-center justify-center gap-2 rounded-full text-[15px] font-semibold text-white"
+          className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-full text-[15px] font-semibold text-white active:opacity-90"
           style={{ background: 'var(--glacier-blue)' }}
         >
           <Icon name="copy" size={18} /> Show to Desk
         </button>
 
-        <div className="grid grid-cols-3 gap-2">
+        <div className="grid grid-cols-2 gap-2">
+          <button
+            type="button"
+            onClick={() => toggleTool('ledger')}
+            aria-pressed={activeTool === 'ledger'}
+            className="flex min-h-[56px] items-center justify-center gap-2 rounded-2xl border px-3 py-2.5 text-[13px] font-semibold active:scale-[0.98]"
+            style={
+              activeTool === 'ledger'
+                ? { background: 'var(--glacier-blue-soft)', color: 'var(--glacier-blue)', borderColor: 'transparent' }
+                : { borderColor: 'var(--border-subtle)', background: 'var(--bg-surface)', color: 'var(--ink-primary)' }
+            }
+          >
+            <Icon name="list" size={18} className="text-[var(--glacier-blue)]" />
+            Expenses
+          </button>
+          <button
+            type="button"
+            onClick={() => toggleTool('fx')}
+            aria-pressed={activeTool === 'fx'}
+            className="flex min-h-[56px] items-center justify-center gap-2 rounded-2xl border px-3 py-2.5 text-[13px] font-semibold active:scale-[0.98]"
+            style={
+              activeTool === 'fx'
+                ? { background: 'var(--glacier-blue-soft)', color: 'var(--glacier-blue)', borderColor: 'transparent' }
+                : { borderColor: 'var(--border-subtle)', background: 'var(--bg-surface)', color: 'var(--ink-primary)' }
+            }
+          >
+            <Icon name="currency" size={18} className="text-[var(--glacier-blue)]" />
+            Live FX
+          </button>
           <button
             type="button"
             onClick={() => downloadTripIcs()}
-            className="flex flex-col items-center gap-1 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] py-3 text-[12px] font-medium"
+            className="flex min-h-[56px] items-center justify-center gap-2 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-2.5 text-[13px] font-semibold active:scale-[0.98]"
           >
-            <Icon name="calendar" size={20} className="text-[var(--glacier-blue)]" />
+            <Icon name="calendar" size={18} className="text-[var(--glacier-blue)]" />
             Add to Calendar
           </button>
           <button
             type="button"
             onClick={() => setSyncOpen(true)}
-            className="flex flex-col items-center gap-1 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] py-3 text-[12px] font-medium"
+            className="flex min-h-[56px] items-center justify-center gap-2 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-2.5 text-[13px] font-semibold active:scale-[0.98]"
           >
-            <Icon name="sync" size={20} className="text-[var(--glacier-blue)]" />
+            <Icon name="sync" size={18} className="text-[var(--glacier-blue)]" />
             Partner Sync
-          </button>
-          <button
-            type="button"
-            onClick={() => setFxOpen((v) => !v)}
-            className="flex flex-col items-center gap-1 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] py-3 text-[12px] font-medium"
-          >
-            <Icon name="currency" size={20} className="text-[var(--glacier-blue)]" />
-            Converter
           </button>
         </div>
       </div>
 
-      {fxOpen && <CurrencyConverter />}
+      {activeTool === 'ledger' && <ExpenseLedger />}
+      {activeTool === 'fx' && <CurrencyConverter />}
 
       {/* Bookings */}
       {(['flight', 'lodging', 'car'] as const).map((kind) =>
@@ -202,7 +229,7 @@ export function VaultView() {
 
       {/* Checklists */}
       <details className="overflow-hidden rounded-3xl border border-[var(--border-subtle)] bg-[var(--bg-surface)]">
-        <summary className="flex cursor-pointer list-none items-center gap-3 p-4 [&::-webkit-details-marker]:hidden">
+        <summary className="flex min-h-[60px] cursor-pointer list-none items-center gap-3 p-4 [&::-webkit-details-marker]:hidden">
           <span
             className="flex h-9 w-9 items-center justify-center rounded-full"
             style={{ background: 'var(--onsen-amber-soft)', color: 'var(--onsen-amber)' }}
@@ -220,6 +247,8 @@ export function VaultView() {
         </div>
       </details>
 
+      <Phrasebook />
+
       {/* Emergency */}
       <section>
         <h2 className="mb-1.5 px-1 text-[13px] font-semibold uppercase tracking-wider text-[var(--ink-muted)]">
@@ -230,7 +259,7 @@ export function VaultView() {
             <a
               key={`${contact.region}-${contact.label}`}
               href={`tel:${contact.phone.replace(/[^+\d]/g, '')}`}
-              className="flex items-center gap-3 px-4 py-3 active:bg-[var(--alpine-navy-soft)]"
+              className="flex min-h-[52px] items-center gap-3 px-4 py-3 active:bg-[var(--alpine-navy-soft)]"
             >
               <Icon name="phone" size={16} className="shrink-0 text-[var(--cutoff-vermilion)]" />
               <span className="min-w-0 flex-1">
@@ -245,7 +274,7 @@ export function VaultView() {
         </div>
       </section>
 
-      <Phrasebook />
+      <OfflineCard />
 
       <ShowToDeskSheet open={deskOpen} onClose={() => setDeskOpen(false)} />
       <PartnerSyncSheet open={syncOpen} onClose={() => setSyncOpen(false)} />

@@ -27,7 +27,21 @@ export type IconName =
   | 'sparkle'
   | 'info'
   | 'search'
-  | 'lock';
+  | 'lock'
+  | 'cloud'
+  | 'drop'
+  | 'wind'
+  | 'sunset'
+  | 'locate'
+  | 'play'
+  | 'pause'
+  | 'speaker'
+  | 'list'
+  | 'plus'
+  | 'trash'
+  | 'download'
+  | 'route'
+  | 'wifiOff';
 
 const PATHS: Record<IconName, ReactNode> = {
   sun: (
@@ -135,6 +149,41 @@ const PATHS: Record<IconName, ReactNode> = {
       <path d="M8 11V8a4 4 0 0 1 8 0v3" />
     </>
   ),
+  cloud: <path d="M7 18a4.5 4.5 0 0 1-.6-8.96A6 6 0 0 1 17.9 8.6 4.7 4.7 0 0 1 17.5 18z" />,
+  drop: <path d="M12 3s6 6.2 6 10.5a6 6 0 0 1-12 0C6 9.2 12 3 12 3z" />,
+  wind: <path d="M3 8h10a2.5 2.5 0 1 0-2.4-3M3 12h15a3 3 0 1 1-2.8 4M3 16h7" />,
+  sunset: (
+    <>
+      <path d="M17 18a5 5 0 0 0-10 0M12 9V3M12 3l-3 3M12 3l3 3M2 18h20M5 21h14" />
+    </>
+  ),
+  locate: (
+    <>
+      <circle cx="12" cy="12" r="3.5" />
+      <path d="M12 2v3.5M12 18.5V22M2 12h3.5M18.5 12H22" />
+      <circle cx="12" cy="12" r="8" />
+    </>
+  ),
+  play: <path d="M8 5.5v13l11-6.5z" />,
+  pause: <path d="M8 5v14M16 5v14" />,
+  speaker: (
+    <>
+      <path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z" />
+      <path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11" />
+    </>
+  ),
+  list: <path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01" />,
+  plus: <path d="M12 5v14M5 12h14" />,
+  trash: <path d="M4 7h16M10 3h4M6 7l1 13h10l1-13M10 11v5M14 11v5" />,
+  download: <path d="M12 3v12M7 11l5 5 5-5M4 20h16" />,
+  route: (
+    <>
+      <circle cx="6" cy="19" r="2.2" />
+      <circle cx="18" cy="5" r="2.2" />
+      <path d="M8.2 19H15a3.5 3.5 0 0 0 0-7H9a3.5 3.5 0 0 1 0-7h6.8" />
+    </>
+  ),
+  wifiOff: <path d="M3 3l18 18M8.5 16.4a5 5 0 0 1 7 0M5 12.9a10 10 0 0 1 3.6-2.2M12 20h.01M10.7 5.1A15 15 0 0 1 22 9M16.9 10.2A10 10 0 0 1 19 12.9" />,
 };
 
 interface IconProps extends Omit<SVGProps<SVGSVGElement>, 'name'> {

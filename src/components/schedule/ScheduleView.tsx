@@ -1,47 +1,84 @@
 'use client';
 
+import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { SCHEDULE } from '@/data/schedule';
 import { TRIP } from '@/data/trip';
 import { asset, dayPhoto } from '@/lib/photos';
 import { buildGoogleRouteUrl } from '@/lib/maps';
 import { Icon } from '@/components/ui/Icon';
+import { DayContext } from '@/components/context/DayContext';
+import { useTripClock } from '@/hooks/useTripClock';
+import { useLocalStorage } from '@/hooks/useLocalStorage';
 import { ScheduleRow } from './ScheduleRow';
 
-function todayDateString(): string {
-  return new Date(Date.now() + 9 * 3600 * 1000).toISOString().slice(0, 10);
+function tripDateString(ms: number): string {
+  const jpDate = new Date(ms + 9 * 3600 * 1000).toISOString().slice(0, 10);
+  const jpMatch = SCHEDULE.find((d) => d.date === jpDate && d.timezone === 'Asia/Tokyo');
+  if (jpMatch) return jpDate;
+  return new Date(ms + 8 * 3600 * 1000).toISOString().slice(0, 10);
 }
 
 export function ScheduleView() {
+  const clock = useTripClock(30000);
   const [selected, setSelected] = useState<number>(0);
-  const [today, setToday] = useState<string>('');
+  const [planBSwaps, setPlanBSwaps] = useLocalStorage<Record<string, boolean>>('planb-swaps', {});
+  const initialised = useRef(false);
   const touch = useRef<{ x: number; y: number } | null>(null);
   const pillRefs = useRef<(HTMLButtonElement | null)[]>([]);
 
+  const today = clock.nowMs !== null ? tripDateString(clock.nowMs) : '';
+
   useEffect(() => {
-    const t = todayDateString();
-    setToday(t);
+    if (initialised.current) return;
+
+    const params = new URLSearchParams(window.location.search);
+    const qDay = params.get('day');
+    if (qDay !== null) {
+      const n = Number(qDay);
+      if (Number.isInteger(n) && n >= 0 && n < SCHEDULE.length) {
+        setSelected(n);
+        initialised.current = true;
+        return;
+      }
+    }
+
     const pending = window.localStorage.getItem('pending-day');
     if (pending !== null) {
       const n = Number(pending);
       window.localStorage.removeItem('pending-day');
       if (Number.isInteger(n) && n >= 0 && n < SCHEDULE.length) {
         setSelected(n);
+        initialised.current = true;
         return;
       }
     }
-    const idx = SCHEDULE.findIndex((d) => d.date === t);
+
+    if (!clock.ready || !today) return;
+    initialised.current = true;
+    const idx = SCHEDULE.findIndex((d) => d.date === today);
     if (idx >= 0) setSelected(idx);
-  }, []);
+  }, [clock.ready, today]);
 
   useEffect(() => {
-    pillRefs.current[selected]?.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' });
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    pillRefs.current[selected]?.scrollIntoView({
+      inline: 'center',
+      block: 'nearest',
+      behavior: reduced ? 'auto' : 'smooth',
+    });
   }, [selected]);
 
   const day = SCHEDULE[selected]!;
   const leg = TRIP.legs.find((l) => l.id === day.legId) ?? TRIP.legs[0]!;
-  const navStops = day.items.filter((i) => i.nav);
-  const routeUrl = navStops.length > 0 ? buildGoogleRouteUrl(navStops.map((i) => i.nav!)) : '';
+  const navStops = day.items
+    .map((i) => (i.planB && planBSwaps[i.id] ? (i.planB.nav ?? i.nav) : i.nav))
+    .filter((n): n is NonNullable<typeof n> => Boolean(n));
+  const routeUrl = navStops.length > 0 ? buildGoogleRouteUrl(navStops) : '';
+
+  const togglePlanB = (id: string) => {
+    setPlanBSwaps((prev) => ({ ...prev, [id]: !prev[id] }));
+  };
 
   return (
     <div
@@ -76,7 +113,7 @@ export function ScheduleView() {
               type="button"
               onClick={() => setSelected(idx)}
               aria-pressed={active}
-              aria-label={`Day ${d.dayNumber}, ${d.weekday} ${d.date.slice(8, 10)}`}
+              aria-label={`Day ${d.dayNumber}, ${d.weekday} ${d.date.slice(8, 10)}${isToday ? ' (today)' : ''}`}
               className="flex h-[62px] w-[52px] shrink-0 flex-col items-center justify-center rounded-full border transition-all duration-200 active:scale-95"
               style={
                 active
@@ -99,6 +136,7 @@ export function ScheduleView() {
 
       {/* Day hero */}
       <div className="relative overflow-hidden rounded-[28px] bg-neutral-900" style={{ height: 132 }}>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src={asset(dayPhoto(day.legId, day.headline))}
           alt=""
@@ -118,24 +156,50 @@ export function ScheduleView() {
         </div>
       </div>
 
-      {/* Day route */}
+      {/* Weather, daylight & after-dark driving context */}
+      <DayContext day={day} />
+
+      {/* Map / Drive Mode / Google Route actions */}
+      <div className="flex flex-wrap gap-2">
+        <Link
+          href={`/map?day=${selected}`}
+          className="flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-full px-4 text-[13px] font-semibold active:opacity-90"
+          style={{ background: 'var(--glacier-blue-soft)', color: 'var(--glacier-blue)' }}
+        >
+          <Icon name="route" size={16} /> Scrub on Map
+        </Link>
+        {navStops.length > 0 && (
+          <Link
+            href={`/drive?day=${selected}`}
+            className="flex min-h-[44px] items-center justify-center gap-1.5 rounded-full border border-[var(--border-strong)] bg-[var(--bg-surface)] px-4 text-[13px] font-semibold text-[var(--ink-primary)] active:scale-95"
+          >
+            <Icon name="car" size={16} /> Drive mode
+          </Link>
+        )}
+      </div>
+
       {routeUrl && (
         <a
           href={routeUrl}
           target="_blank"
           rel="noreferrer"
-          className="flex h-11 items-center justify-center gap-2 rounded-full text-[14px] font-semibold active:opacity-90"
-          style={{ background: 'var(--glacier-blue-soft)', color: 'var(--glacier-blue)' }}
+          className="flex min-h-[44px] items-center justify-center gap-2 rounded-full text-[13px] font-semibold text-white active:opacity-90"
+          style={{ background: 'var(--glacier-blue)' }}
         >
-          <Icon name="directions" size={17} />
-          {navStops.length > 1 ? `Drive this day · ${navStops.length} stops` : 'Directions'}
+          <Icon name="directions" size={16} />
+          {navStops.length > 1 ? `Google Maps route · ${navStops.length} stops` : 'Directions in Google Maps'}
         </a>
       )}
 
       {/* Stops */}
       <section className="divide-y divide-[var(--border-subtle)] overflow-hidden rounded-3xl border border-[var(--border-subtle)] bg-[var(--bg-surface)]">
         {day.items.map((item) => (
-          <ScheduleRow key={item.id} item={item} />
+          <ScheduleRow
+            key={item.id}
+            item={item}
+            swapped={Boolean(planBSwaps[item.id])}
+            onTogglePlanB={item.planB ? () => togglePlanB(item.id) : undefined}
+          />
         ))}
       </section>
     </div>
