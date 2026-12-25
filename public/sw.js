@@ -1,7 +1,7 @@
 /* Operation: Powder & Steam — Versioned Precache Service Worker (Phase 3C)
  * Base-path aware: works at site root or under a sub-path (e.g. GitHub Pages).
  */
-const CACHE_NAME = 'powder-steam-v3';
+const CACHE_NAME = 'powder-steam-v4';
 
 const SCOPE = self.registration.scope;
 const BASE_PATH = new URL(SCOPE).pathname.replace(/\/$/, '');
@@ -12,11 +12,17 @@ const PRECACHE_PATHS = [
   '/schedule/',
   '/map/',
   '/vault/',
-  '/quests/',
   '/manifest.webmanifest',
   '/icons/apple-touch-icon.png',
   '/icons/icon-192.png',
   '/icons/icon-512.png',
+  '/photos/furano.jpg',
+  '/photos/biei.jpg',
+  '/photos/sapporo.jpg',
+  '/photos/odori.jpg',
+  '/photos/dihua.jpg',
+  '/photos/xpark.jpg',
+  '/photos/qingpu.jpg',
 ];
 
 const OFFLINE_FALLBACK_HTML = `<!doctype html>

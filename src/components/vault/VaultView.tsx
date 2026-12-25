@@ -1,162 +1,254 @@
 'use client';
 
-import { useCallback, useMemo, useState } from 'react';
-import { AnimatePresence, motion } from 'framer-motion';
+import { useMemo, useState } from 'react';
 import { BOOKINGS } from '@/data/bookings';
-import { Badge } from '@/components/ui/Badge';
-import { BookingCard } from './BookingCard';
+import type { Booking, NavTarget } from '@/types/trip';
+import { Icon, type IconName } from '@/components/ui/Icon';
 import { BlockerChecklist } from './BlockerChecklist';
-import { EmergencyRow } from './EmergencyRow';
 import { ShowToDeskSheet } from './ShowToDeskSheet';
 import { CurrencyConverter } from './CurrencyConverter';
 import { PartnerSyncSheet } from '@/components/shell/PartnerSyncSheet';
 import { downloadTripIcs } from '@/lib/ics';
+import { buildGoogleDirectionsUrl, copyTextToClipboard } from '@/lib/maps';
 
-export function VaultView() {
-  const [toast, setToast] = useState<string | null>(null);
-  const [showDeskOpen, setShowDeskOpen] = useState(false);
-  const [syncOpen, setSyncOpen] = useState(false);
+const KIND_META: Record<Booking['kind'], { icon: IconName; bg: string; fg: string }> = {
+  flight: { icon: 'plane', bg: 'rgba(26,115,232,0.12)', fg: '#1a73e8' },
+  lodging: { icon: 'bed', bg: 'rgba(132,48,206,0.12)', fg: '#8430ce' },
+  car: { icon: 'car', bg: 'rgba(24,128,56,0.12)', fg: '#188038' },
+};
 
-  const showToast = useCallback((message: string) => {
-    setToast(message);
-    window.setTimeout(() => setToast(null), 2000);
-  }, []);
+const EMERGENCY = [
+  { label: 'Japan police', value: '110' },
+  { label: 'Japan fire / ambulance', value: '119' },
+  { label: 'Taiwan police', value: '110' },
+  { label: 'Taiwan ambulance', value: '119' },
+];
 
-  const flights = useMemo(() => BOOKINGS.filter((b) => b.kind === 'flight'), []);
-  const carRentals = useMemo(() => BOOKINGS.filter((b) => b.kind === 'car'), []);
-  const stays = useMemo(() => BOOKINGS.filter((b) => b.kind === 'lodging'), []);
+function BookingTile({ booking }: { booking: Booking }) {
+  const [open, setOpen] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const meta = KIND_META[booking.kind];
+  const nav: NavTarget | undefined = booking.nav;
+
+  const copyRef = async () => {
+    const ok = await copyTextToClipboard(booking.refCode);
+    if (ok) {
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1500);
+    }
+  };
 
   return (
-    <div className="space-y-7 pb-6">
-      {/* Page Header */}
-      <motion.div
-        initial={{ opacity: 0, y: 8 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.25 }}
+    <div className="rounded-3xl border border-[var(--border-subtle)] bg-[var(--bg-surface)]">
+      <button
+        type="button"
+        onClick={() => setOpen((v) => !v)}
+        aria-expanded={open}
+        className="flex w-full items-start gap-3 p-3.5 text-left"
       >
-        <div className="flex items-center gap-2">
-          <Badge tone="emerald">Offline Vault</Badge>
-          <Badge tone="neutral">Tap any locator to copy</Badge>
-        </div>
-        <h1 className="mt-2 text-3xl font-extrabold tracking-tight text-[var(--ink-primary)]">
-          Bookings &amp; Prep
-        </h1>
-        <p className="mt-1 text-sm text-[var(--ink-secondary)]">
-          Flights, stays, Delica 4WD guardrails, and pre-trip blockers.
-        </p>
-      </motion.div>
+        <span
+          className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full"
+          style={{ background: meta.bg, color: meta.fg }}
+        >
+          <Icon name={meta.icon} size={18} />
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block text-[15px] font-medium leading-snug">{booking.title}</span>
+          <span className="mt-0.5 block text-[12px] text-[var(--ink-muted)]">
+            {booking.provider} · {booking.checkIn ?? booking.refCode}
+          </span>
+        </span>
+        <Icon
+          name={open ? 'chevronLeft' : 'chevronRight'}
+          size={16}
+          className="mt-2 shrink-0 text-[var(--ink-muted)]"
+        />
+      </button>
 
-      {/* Quick actions: Show to Desk · Calendar · Sync */}
-      <section aria-label="Quick actions" className="grid grid-cols-3 gap-2">
+      {open && (
+        <div className="space-y-2.5 px-3.5 pb-4 pl-[62px] text-[13px] leading-relaxed text-[var(--ink-secondary)]">
+          <div className="flex flex-wrap items-center gap-2">
+            <span
+              className="rounded-full px-2.5 py-1 text-[12px] font-semibold"
+              style={{ background: 'var(--glacier-blue-soft)', color: 'var(--glacier-blue)' }}
+            >
+              {booking.refCode}
+            </span>
+            <button
+              type="button"
+              onClick={copyRef}
+              className="inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-[12px] font-medium"
+              style={{ borderColor: 'var(--border-strong)' }}
+            >
+              <Icon name={copied ? 'check' : 'copy'} size={14} /> {copied ? 'Copied' : 'Copy'}
+            </button>
+          </div>
+
+          {(booking.checkIn || booking.checkOut) && (
+            <div className="space-y-0.5 text-[12px] text-[var(--ink-muted)]">
+              {booking.checkIn && <p>In · {booking.checkIn}</p>}
+              {booking.checkOut && <p>Out · {booking.checkOut}</p>}
+            </div>
+          )}
+
+          {booking.specs && booking.specs.length > 0 && (
+            <ul className="space-y-1 text-[12px]">
+              {booking.specs.map((spec) => (
+                <li key={spec} className="flex gap-1.5">
+                  <span className="text-[var(--ink-muted)]">•</span>
+                  <span>{spec}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+
+          {booking.notes && booking.notes.length > 0 && (
+            <div className="rounded-2xl bg-[var(--alpine-navy-soft)] px-3 py-2 text-[12px] text-[var(--ink-muted)]">
+              {booking.notes.map((note) => (
+                <p key={note}>{note}</p>
+              ))}
+            </div>
+          )}
+
+          {nav && (
+            <a
+              href={buildGoogleDirectionsUrl(nav)}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex h-9 items-center gap-1.5 rounded-full px-3.5 text-[13px] font-semibold text-white"
+              style={{ background: 'var(--glacier-blue)' }}
+            >
+              <Icon name="directions" size={15} /> Directions
+            </a>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+export function VaultView() {
+  const [deskOpen, setDeskOpen] = useState(false);
+  const [syncOpen, setSyncOpen] = useState(false);
+  const [fxOpen, setFxOpen] = useState(false);
+
+  const grouped = useMemo(
+    () => ({
+      flight: BOOKINGS.filter((b) => b.kind === 'flight'),
+      lodging: BOOKINGS.filter((b) => b.kind === 'lodging'),
+      car: BOOKINGS.filter((b) => b.kind === 'car'),
+    }),
+    [],
+  );
+
+  return (
+    <div className="space-y-5">
+      <div className="px-1">
+        <h1 className="text-[26px] font-semibold leading-tight tracking-[-0.02em]">Vault</h1>
+        <p className="text-[13px] text-[var(--ink-muted)]">Bookings, checklists &amp; tools — all offline.</p>
+      </div>
+
+      {/* Primary actions */}
+      <div className="space-y-2">
         <button
           type="button"
-          onClick={() => setShowDeskOpen(true)}
-          className="flex min-h-[64px] flex-col items-center justify-center gap-1 rounded-2xl border-2 border-[var(--alpine-navy)] bg-[var(--alpine-navy)] px-2 text-center text-[11px] font-extrabold text-[var(--warm-yellow)] active:scale-[0.97] dark:border-[var(--warm-yellow)]"
+          onClick={() => setDeskOpen(true)}
+          className="flex h-12 w-full items-center justify-center gap-2 rounded-full text-[15px] font-semibold text-white"
+          style={{ background: 'var(--glacier-blue)' }}
         >
-          <span className="text-lg leading-none" aria-hidden="true">🪪</span>
-          Show to Desk
+          <Icon name="copy" size={18} /> Show to Desk
         </button>
-        <button
-          type="button"
-          onClick={() => {
-            downloadTripIcs();
-            showToast('Calendar file downloaded');
-          }}
-          className="flex min-h-[64px] flex-col items-center justify-center gap-1 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2 text-center text-[11px] font-extrabold text-[var(--ink-primary)] active:scale-[0.97]"
-        >
-          <span className="text-lg leading-none" aria-hidden="true">📅</span>
-          Add to Calendar
-        </button>
-        <button
-          type="button"
-          onClick={() => setSyncOpen(true)}
-          className="flex min-h-[64px] flex-col items-center justify-center gap-1 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2 text-center text-[11px] font-extrabold text-[var(--ink-primary)] active:scale-[0.97]"
-        >
-          <span className="text-lg leading-none" aria-hidden="true">🔄</span>
-          Partner Sync
-        </button>
-      </section>
 
-      {/* Interactive Pre-Trip Blockers & Packing Checklist */}
-      <BlockerChecklist onCopied={showToast} />
-
-      {/* Car Rental: BE KOBE Delica 4WD */}
-      <section aria-label="Car rental" className="space-y-3">
-        <div className="flex items-center justify-between">
-          <h2 className="text-xs font-bold tracking-wider text-[var(--ink-muted)] uppercase">
-            Hokkaido Vehicle · 4WD
-          </h2>
-          <Badge tone="amber">1,875 mm · 2.05 m Max</Badge>
-        </div>
-        <div className="space-y-3">
-          {carRentals.map((booking) => (
-            <BookingCard key={booking.id} booking={booking} onCopied={showToast} />
-          ))}
-        </div>
-      </section>
-
-      {/* Flights: EVA Air */}
-      <section aria-label="Flights" className="space-y-3">
-        <div className="flex items-center justify-between">
-          <h2 className="text-xs font-bold tracking-wider text-[var(--ink-muted)] uppercase">
-            Flights · EVA Air (4 Legs)
-          </h2>
-          <Badge tone="vermilion">BR115 T-45 / 15:15</Badge>
-        </div>
-        <div className="space-y-3">
-          {flights.map((booking) => (
-            <BookingCard key={booking.id} booking={booking} onCopied={showToast} />
-          ))}
-        </div>
-      </section>
-
-      {/* Stays: 4 Active + 1 To Cancel */}
-      <section aria-label="Stays" className="space-y-3">
-        <div className="flex items-center justify-between">
-          <h2 className="text-xs font-bold tracking-wider text-[var(--ink-muted)] uppercase">
-            Stays · 4 Active + 1 Cancel
-          </h2>
-          <Badge tone="vermilion">FAV LUX by Mar 1</Badge>
-        </div>
-        <div className="space-y-3">
-          {stays.map((booking) => (
-            <BookingCard key={booking.id} booking={booking} onCopied={showToast} />
-          ))}
-        </div>
-      </section>
-
-      {/* Currency Converter */}
-      <CurrencyConverter />
-
-      {/* Emergency & Quick Info Row */}
-      <EmergencyRow onCopied={showToast} />
-
-      <ShowToDeskSheet
-        open={showDeskOpen}
-        onClose={() => setShowDeskOpen(false)}
-        onCopied={showToast}
-      />
-      <PartnerSyncSheet
-        open={syncOpen}
-        onClose={() => setSyncOpen(false)}
-        onToast={showToast}
-      />
-
-      {/* Floating Copy Toast */}
-      <AnimatePresence>
-        {toast && (
-          <motion.div
-            initial={{ opacity: 0, y: 16 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: 16 }}
-            role="status"
-            aria-live="polite"
-            className="fixed bottom-24 left-1/2 z-50 -translate-x-1/2 rounded-full bg-[var(--alpine-navy)] px-4 py-2 text-xs font-semibold text-white shadow-xl dark:bg-white dark:text-[var(--alpine-navy)]"
+        <div className="grid grid-cols-3 gap-2">
+          <button
+            type="button"
+            onClick={() => downloadTripIcs()}
+            className="flex flex-col items-center gap-1 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] py-3 text-[12px] font-medium"
           >
-            {toast}
-          </motion.div>
-        )}
-      </AnimatePresence>
+            <Icon name="calendar" size={20} className="text-[var(--glacier-blue)]" />
+            Add to Calendar
+          </button>
+          <button
+            type="button"
+            onClick={() => setSyncOpen(true)}
+            className="flex flex-col items-center gap-1 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] py-3 text-[12px] font-medium"
+          >
+            <Icon name="sync" size={20} className="text-[var(--glacier-blue)]" />
+            Partner Sync
+          </button>
+          <button
+            type="button"
+            onClick={() => setFxOpen((v) => !v)}
+            className="flex flex-col items-center gap-1 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] py-3 text-[12px] font-medium"
+          >
+            <Icon name="currency" size={20} className="text-[var(--glacier-blue)]" />
+            Converter
+          </button>
+        </div>
+      </div>
+
+      {fxOpen && <CurrencyConverter />}
+
+      {/* Bookings */}
+      {(['flight', 'lodging', 'car'] as const).map((kind) =>
+        grouped[kind].length > 0 ? (
+          <section key={kind}>
+            <h2 className="mb-1.5 px-1 text-[13px] font-semibold uppercase tracking-wider text-[var(--ink-muted)]">
+              {kind === 'flight' ? 'Flights' : kind === 'lodging' ? 'Stays' : 'Car'} · {grouped[kind].length}
+            </h2>
+            <div className="space-y-2">
+              {grouped[kind].map((booking) => (
+                <BookingTile key={booking.id} booking={booking} />
+              ))}
+            </div>
+          </section>
+        ) : null,
+      )}
+
+      {/* Checklists */}
+      <details className="overflow-hidden rounded-3xl border border-[var(--border-subtle)] bg-[var(--bg-surface)]">
+        <summary className="flex cursor-pointer list-none items-center gap-3 p-4 [&::-webkit-details-marker]:hidden">
+          <span
+            className="flex h-9 w-9 items-center justify-center rounded-full"
+            style={{ background: 'var(--onsen-amber-soft)', color: 'var(--onsen-amber)' }}
+          >
+            <Icon name="check" size={18} />
+          </span>
+          <div className="flex-1">
+            <p className="text-[15px] font-medium">Before you go</p>
+            <p className="text-[12px] text-[var(--ink-muted)]">Critical prep, pre-booking &amp; packing</p>
+          </div>
+          <Icon name="chevronRight" size={16} className="text-[var(--ink-muted)]" />
+        </summary>
+        <div className="border-t border-[var(--border-subtle)] p-2">
+          <BlockerChecklist onCopied={() => {}} />
+        </div>
+      </details>
+
+      {/* Emergency */}
+      <section>
+        <h2 className="mb-1.5 px-1 text-[13px] font-semibold uppercase tracking-wider text-[var(--ink-muted)]">
+          Emergency numbers
+        </h2>
+        <div className="grid grid-cols-2 gap-2">
+          {EMERGENCY.map((item) => (
+            <a
+              key={item.label}
+              href={`tel:${item.value}`}
+              className="flex items-center gap-2.5 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-2.5"
+            >
+              <Icon name="phone" size={16} className="shrink-0 text-[var(--cutoff-vermilion)]" />
+              <span className="min-w-0">
+                <span className="block text-[13px] font-semibold tabular-nums">{item.value}</span>
+                <span className="block truncate text-[11px] text-[var(--ink-muted)]">{item.label}</span>
+              </span>
+            </a>
+          ))}
+        </div>
+      </section>
+
+      <ShowToDeskSheet open={deskOpen} onClose={() => setDeskOpen(false)} />
+      <PartnerSyncSheet open={syncOpen} onClose={() => setSyncOpen(false)} />
     </div>
   );
 }

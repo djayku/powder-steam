@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { BOOKINGS } from '@/data/bookings';
-import { copyTextToClipboard, buildAppleMapsUrl, buildGoogleMapsUrl } from '@/lib/maps';
+import { copyTextToClipboard, buildGoogleMapsUrl } from '@/lib/maps';
 import type { NavTarget } from '@/types/trip';
 
 interface ShowToDeskSheetProps {
@@ -69,7 +69,6 @@ export function ShowToDeskSheet({ open, onClose, onCopied }: ShowToDeskSheetProp
   };
 
   const mapsLabel = `https://www.google.com/maps/search/?api=1&query=${nav.lat},${nav.lng}`;
-  const appleUrl = buildAppleMapsUrl(nav);
   const googleUrl = buildGoogleMapsUrl(nav);
 
   return (
@@ -164,15 +163,7 @@ export function ShowToDeskSheet({ open, onClose, onCopied }: ShowToDeskSheetProp
           </p>
         )}
 
-        <div className="grid grid-cols-2 gap-3">
-          <a
-            href={appleUrl}
-            target="_blank"
-            rel="noreferrer"
-            className="flex min-h-[56px] items-center justify-center rounded-2xl bg-black text-base font-black text-white"
-          >
-            Apple Maps
-          </a>
+        <div className="grid grid-cols-1 gap-3">
           <a
             href={googleUrl || mapsLabel}
             target="_blank"

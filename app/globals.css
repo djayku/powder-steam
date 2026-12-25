@@ -1,31 +1,31 @@
 @import "tailwindcss";
 
 :root {
-  /* Core Brand Palette — Alpine Paper & Cedar Steam */
-  --alpine-navy: #0b192c;
-  --alpine-navy-soft: #162a45;
-  --snow-white: #f8fafc;
+  /* Google Travel — Material 3 Light */
+  --alpine-navy: #202124;
+  --alpine-navy-soft: #f1f3f4;
+  --snow-white: #ffffff;
   --snow-card: #ffffff;
-  --warm-yellow: #facc15;
-  --warm-yellow-soft: #fef9c3;
+  --warm-yellow: #fbbc04;
+  --warm-yellow-soft: #fef7e0;
 
   /* Functional Semantic Accents */
-  --glacier-blue: #0284c7;
-  --glacier-blue-soft: #e0f2fe;
-  --onsen-amber: #d97706;
-  --onsen-amber-soft: #fef3c7;
-  --cutoff-vermilion: #dc2626;
-  --cutoff-vermilion-soft: #fee2e2;
+  --glacier-blue: #1a73e8;
+  --glacier-blue-soft: #e8f0fe;
+  --onsen-amber: #ea8600;
+  --onsen-amber-soft: #fef7e0;
+  --cutoff-vermilion: #d93025;
+  --cutoff-vermilion-soft: #fce8e6;
 
-  /* Surfaces & Ink (Outdoor Snow-Glare Light Mode) */
-  --bg-canvas: var(--snow-white);
-  --bg-surface: var(--snow-card);
-  --bg-elevated: rgba(255, 255, 255, 0.84);
-  --border-subtle: rgba(11, 25, 44, 0.1);
-  --border-strong: rgba(11, 25, 44, 0.18);
-  --ink-primary: var(--alpine-navy);
-  --ink-secondary: #334155;
-  --ink-muted: #64748b;
+  /* Surfaces & Ink */
+  --bg-canvas: #ffffff;
+  --bg-surface: #ffffff;
+  --bg-elevated: rgba(255, 255, 255, 0.92);
+  --border-subtle: #e8eaed;
+  --border-strong: #dadce0;
+  --ink-primary: #202124;
+  --ink-secondary: #3c4043;
+  --ink-muted: #5f6368;
 
   /* Typography */
   --font-sf: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display",
@@ -42,18 +42,27 @@
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg-canvas: var(--alpine-navy);
-    --bg-surface: var(--alpine-navy-soft);
-    --bg-elevated: rgba(11, 25, 44, 0.84);
-    --border-subtle: rgba(248, 250, 252, 0.12);
-    --border-strong: rgba(248, 250, 252, 0.22);
-    --ink-primary: #f8fafc;
-    --ink-secondary: #cbd5e1;
-    --ink-muted: #94a3b8;
-    --glacier-blue-soft: rgba(2, 132, 199, 0.2);
-    --onsen-amber-soft: rgba(217, 119, 6, 0.22);
-    --cutoff-vermilion-soft: rgba(220, 38, 38, 0.24);
-    --warm-yellow-soft: rgba(250, 204, 21, 0.2);
+    --alpine-navy: #e8eaed;
+    --alpine-navy-soft: #28292a;
+    --snow-white: #131314;
+    --snow-card: #1e1f20;
+    --warm-yellow: #fdd663;
+    --warm-yellow-soft: rgba(253, 214, 99, 0.16);
+    --bg-canvas: #131314;
+    --bg-surface: #1e1f20;
+    --bg-elevated: rgba(19, 19, 20, 0.92);
+    --border-subtle: #3c4043;
+    --border-strong: #5f6368;
+    --ink-primary: #e8eaed;
+    --ink-secondary: #bdc1c6;
+    --ink-muted: #9aa0a6;
+    --glacier-blue: #8ab4f8;
+    --glacier-blue-soft: rgba(138, 180, 248, 0.16);
+    --onsen-amber: #fcad70;
+    --onsen-amber-soft: rgba(234, 134, 0, 0.18);
+    --cutoff-vermilion: #f28b82;
+    --cutoff-vermilion-soft: rgba(242, 139, 130, 0.16);
+    --warm-yellow-soft: rgba(253, 214, 99, 0.14);
   }
 }
 
