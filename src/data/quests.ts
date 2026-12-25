@@ -1,0 +1,247 @@
+import type { ExplorerQuest, KidProfile, RateableSpot } from '@/types/trip';
+
+export const KID_PROFILES: KidProfile[] = [
+  { id: 'kid-11', defaultName: 'Explorer 11', age: 11, accent: 'glacier' },
+  { id: 'kid-8', defaultName: 'Explorer 8', age: 8, accent: 'amber' },
+  { id: 'kid-6', defaultName: 'Explorer 6', age: 6, accent: 'yellow' },
+];
+
+export const EXPLORER_QUESTS: ExplorerQuest[] = [
+  // Taipei
+  {
+    id: 'quest-dihua-detective',
+    title: 'Dihua Street Detective',
+    legId: 'taipei',
+    emoji: '🏮',
+    prompt: 'Spot 3 traditional dried-goods or lantern shops along Dihua Street.',
+    points: 10,
+  },
+  {
+    id: 'quest-night-market-taster',
+    title: 'Night Market Taster',
+    legId: 'taipei',
+    emoji: '🥟',
+    prompt: 'Try at least 2 new street snacks at Ningxia Night Market!',
+    points: 15,
+  },
+
+  // Furano
+  {
+    id: 'quest-delica-copilot',
+    title: 'Delica Co-Pilot',
+    legId: 'furano',
+    emoji: '🚐',
+    prompt: 'Spot your first snowbank on the Hokkaido drive from CTS to Furano.',
+    points: 10,
+  },
+  {
+    id: 'quest-pandaruman-hero',
+    title: 'Pandaruman Snow Hero',
+    legId: 'furano',
+    emoji: '🎿',
+    prompt: 'Finish a morning ski session at Pandaruman with a big snow grin.',
+    points: 20,
+  },
+  {
+    id: 'quest-first-turn',
+    title: 'Powder Turn Pro',
+    legId: 'furano',
+    emoji: '❄️',
+    prompt: 'Link turns down a Furano slope without falling once!',
+    points: 20,
+  },
+  {
+    id: 'quest-cheese-maker',
+    title: 'Junior Cheese Maker',
+    legId: 'furano',
+    emoji: '🧀',
+    prompt: 'Make something delicious at the Furano Cheese Factory workshop.',
+    points: 15,
+  },
+  {
+    id: 'quest-ningle-finder',
+    title: 'Ningle Forest Scout',
+    legId: 'furano',
+    emoji: '🌲',
+    prompt: 'Walk the snowy wooden paths of Ningle Terrace and spot the fairy huts.',
+    points: 15,
+  },
+  {
+    id: 'quest-blue-pond-glow',
+    title: 'Blue Pond Star-Gazer',
+    legId: 'furano',
+    emoji: '✨',
+    prompt: 'Watch Shirogane Blue Pond light up at 18:00 in the snow.',
+    points: 20,
+  },
+  {
+    id: 'quest-onsen-steam',
+    title: 'Onsen Steam Master',
+    legId: 'furano',
+    emoji: '♨️',
+    prompt: 'Soak bravely in a hot Hokkaido onsen while snow sits outside!',
+    points: 15,
+  },
+  {
+    id: 'quest-rokkatei-sweet',
+    title: 'Rokkatei Sweet Tooth',
+    legId: 'furano',
+    emoji: '🍰',
+    prompt: 'Taste a Hokkaido treat with mountain views at Campana Rokkatei.',
+    points: 10,
+  },
+
+  // Sapporo
+  {
+    id: 'quest-soup-curry-brave',
+    title: 'Soup Curry Champion',
+    legId: 'sapporo',
+    emoji: '🍛',
+    prompt: 'Pick your spice level and try Hokkaido soup curry at GARAKU.',
+    points: 15,
+  },
+  {
+    id: 'quest-lagoon-splash',
+    title: 'Lagoon Splash Captain',
+    legId: 'sapporo',
+    emoji: '🌊',
+    prompt: 'Ride the waves and slides at Jozankei Water Kingdom Lagoon.',
+    points: 20,
+  },
+  {
+    id: 'quest-t38-sky',
+    title: 'T38 Sky Watcher',
+    legId: 'sapporo',
+    emoji: '🏙️',
+    prompt: 'Find Sapporo’s grid streets from the 38th floor of JR Tower T38.',
+    points: 15,
+  },
+  {
+    id: 'quest-nijo-seafood',
+    title: 'Nijo Market Explorer',
+    legId: 'sapporo',
+    emoji: '🦀',
+    prompt: 'Spot a giant Hokkaido king crab or melon at Nijo Market.',
+    points: 10,
+  },
+
+  // Taoyuan
+  {
+    id: 'quest-xpark-diver',
+    title: 'Xpark Deep-Sea Spotter',
+    legId: 'taoyuan',
+    emoji: '🐧',
+    prompt: 'Find the glowing jellyfish wall and swimming penguins at Xpark.',
+    points: 15,
+  },
+  {
+    id: 'quest-trip-finisher',
+    title: 'Powder & Steam Legend',
+    legId: 'taoyuan',
+    emoji: '🏆',
+    prompt: 'Complete all 4 flights and pick your #1 memory before landing in HKG!',
+    points: 25,
+  },
+];
+
+export const RATEABLE_SPOTS: RateableSpot[] = [
+  // Food (8 spots)
+  {
+    id: 'rate-ningxia',
+    name: 'Ningxia Night Market',
+    localName: '寧夏夜市',
+    kind: 'food',
+    legId: 'taipei',
+    dayNumber: 1,
+  },
+  {
+    id: 'rate-kumagera',
+    name: 'Kumagera',
+    localName: 'くまげら',
+    kind: 'food',
+    legId: 'furano',
+    dayNumber: 3,
+  },
+  {
+    id: 'rate-yuiga-doxon',
+    name: 'Yuiga Doxon',
+    localName: '唯我独尊',
+    kind: 'food',
+    legId: 'furano',
+    dayNumber: 4,
+  },
+  {
+    id: 'rate-sennari',
+    name: 'Sennari Shabu-Shabu',
+    localName: '千成',
+    kind: 'food',
+    legId: 'furano',
+    dayNumber: 5,
+  },
+  {
+    id: 'rate-torasoba',
+    name: 'Ramen Shina Torasoba',
+    localName: '支那虎',
+    kind: 'food',
+    legId: 'furano',
+    dayNumber: 6,
+  },
+  {
+    id: 'rate-garaku',
+    name: 'Soup Curry GARAKU',
+    localName: 'スープカレー GARAKU',
+    kind: 'food',
+    legId: 'sapporo',
+    dayNumber: 7,
+  },
+  {
+    id: 'rate-tokuju',
+    name: 'Yakiniku Tokuju',
+    localName: '焼肉 徳寿',
+    kind: 'food',
+    legId: 'sapporo',
+    dayNumber: 8,
+  },
+  {
+    id: 'rate-nijo',
+    name: 'Nijo Market Breakfast',
+    localName: '二条市場',
+    kind: 'food',
+    legId: 'sapporo',
+    dayNumber: 9,
+  },
+
+  // Onsen & Baths (4 spots)
+  {
+    id: 'rate-shisai',
+    name: 'Shisai-no-Yu Onsen',
+    localName: '紫彩の湯',
+    kind: 'onsen',
+    legId: 'furano',
+    dayNumber: 3,
+  },
+  {
+    id: 'rate-aonobi',
+    name: 'Aonobi Yuyu (Shirogane)',
+    localName: '白金温泉 青の美 ゆゆ',
+    kind: 'onsen',
+    legId: 'furano',
+    dayNumber: 5,
+  },
+  {
+    id: 'rate-laterre',
+    name: 'Furano La Terre (Optional)',
+    localName: 'ふらのラテール',
+    kind: 'onsen',
+    legId: 'furano',
+    dayNumber: 6,
+  },
+  {
+    id: 'rate-lagoon',
+    name: 'Jozankei Water Kingdom Lagoon',
+    localName: '定山渓ビューホテル 水の王国ラグーン',
+    kind: 'onsen',
+    legId: 'sapporo',
+    dayNumber: 8,
+  },
+];

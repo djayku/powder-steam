@@ -1,0 +1,127 @@
+@import "tailwindcss";
+
+:root {
+  /* Core Brand Palette — Alpine Paper & Cedar Steam */
+  --alpine-navy: #0b192c;
+  --alpine-navy-soft: #162a45;
+  --snow-white: #f8fafc;
+  --snow-card: #ffffff;
+  --warm-yellow: #facc15;
+  --warm-yellow-soft: #fef9c3;
+
+  /* Functional Semantic Accents */
+  --glacier-blue: #0284c7;
+  --glacier-blue-soft: #e0f2fe;
+  --onsen-amber: #d97706;
+  --onsen-amber-soft: #fef3c7;
+  --cutoff-vermilion: #dc2626;
+  --cutoff-vermilion-soft: #fee2e2;
+
+  /* Surfaces & Ink (Outdoor Snow-Glare Light Mode) */
+  --bg-canvas: var(--snow-white);
+  --bg-surface: var(--snow-card);
+  --bg-elevated: rgba(255, 255, 255, 0.84);
+  --border-subtle: rgba(11, 25, 44, 0.1);
+  --border-strong: rgba(11, 25, 44, 0.18);
+  --ink-primary: var(--alpine-navy);
+  --ink-secondary: #334155;
+  --ink-muted: #64748b;
+
+  /* Typography */
+  --font-sf: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display",
+    "Hiragino Sans", "PingFang TC", "Segoe UI", Roboto, "Helvetica Neue", Arial,
+    sans-serif;
+
+  /* Safe-area Insets (iOS Notch / Dynamic Island / Home Indicator) */
+  --sat: env(safe-area-inset-top, 0px);
+  --sar: env(safe-area-inset-right, 0px);
+  --sab: env(safe-area-inset-bottom, 0px);
+  --sal: env(safe-area-inset-left, 0px);
+  --tabbar-height: 60px;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg-canvas: var(--alpine-navy);
+    --bg-surface: var(--alpine-navy-soft);
+    --bg-elevated: rgba(11, 25, 44, 0.84);
+    --border-subtle: rgba(248, 250, 252, 0.12);
+    --border-strong: rgba(248, 250, 252, 0.22);
+    --ink-primary: #f8fafc;
+    --ink-secondary: #cbd5e1;
+    --ink-muted: #94a3b8;
+    --glacier-blue-soft: rgba(2, 132, 199, 0.2);
+    --onsen-amber-soft: rgba(217, 119, 6, 0.22);
+    --cutoff-vermilion-soft: rgba(220, 38, 38, 0.24);
+    --warm-yellow-soft: rgba(250, 204, 21, 0.2);
+  }
+}
+
+@theme inline {
+  --color-alpine-navy: var(--alpine-navy);
+  --color-alpine-navy-soft: var(--alpine-navy-soft);
+  --color-snow-white: var(--snow-white);
+  --color-warm-yellow: var(--warm-yellow);
+  --color-glacier: var(--glacier-blue);
+  --color-onsen: var(--onsen-amber);
+  --color-cutoff: var(--cutoff-vermilion);
+  --color-canvas: var(--bg-canvas);
+  --color-surface: var(--bg-surface);
+  --color-ink: var(--ink-primary);
+  --color-ink-secondary: var(--ink-secondary);
+  --color-ink-muted: var(--ink-muted);
+  --font-sans: var(--font-sf);
+}
+
+html,
+body {
+  background-color: var(--bg-canvas);
+  color: var(--ink-primary);
+  font-family: var(--font-sf);
+  overflow-x: clip;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior-y: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Tabular numerals for clocks, flight times, heights, and prices */
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Safe-area padding utilities */
+.pt-safe {
+  padding-top: var(--sat);
+}
+
+.pb-safe {
+  padding-bottom: var(--sab);
+}
+
+.px-safe {
+  padding-left: var(--sal);
+  padding-right: var(--sar);
+}
+
+.pb-tabbar-safe {
+  padding-bottom: calc(var(--tabbar-height) + var(--sab) + 16px);
+}
+
+/* Frosted glass surface for sticky header & iOS bottom tab bar */
+.frosted-bar {
+  background-color: var(--bg-elevated);
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
+  backdrop-filter: saturate(180%) blur(20px);
+}
